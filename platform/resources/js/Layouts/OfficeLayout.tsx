@@ -30,6 +30,7 @@ const groups: Group[] = [
   ] },
   { key: 'reports', label: 'التقارير', icon: IconReports, items: [
     { href: '/office/client-reports', label: 'التقارير الدورية', icon: IconReports, match: /^\/office\/client-reports/ },
+    { href: '/office/execution-collections', label: 'تحصيل التنفيذ', icon: IconReports, match: /^\/office\/execution-collections/ },
     { href: '/office/reports', label: 'تقارير PDF سريعة', icon: IconReports, match: /^\/office\/reports/ },
   ] },
   { key: 'admin', label: 'إدارة المكتب', icon: IconSettings, items: [

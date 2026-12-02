@@ -183,6 +183,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/client-report-items/{item}', 'destroyItem')->name('client-reports.items.destroy');
         });
 
+        Route::get('/execution-collections', [Office\ExecutionCollectionsController::class, 'index'])->name('execution-collections.index');
+        Route::get('/execution-collections/pdf', [Office\ExecutionCollectionsController::class, 'pdf'])->middleware('throttle:reports')->name('execution-collections.pdf');
+
         Route::controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/preview', 'preview')->name('preview');

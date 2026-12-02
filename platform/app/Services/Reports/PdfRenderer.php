@@ -9,7 +9,7 @@ use Mpdf\Mpdf;
 /** توليد PDF على الخادم بمحرك mPDF: تشكيل عربي، RTL، تضمين الخط، A4، ترقيم ورؤوس جداول مكررة */
 class PdfRenderer
 {
-    public function render(string $html, string $title): string
+    public function render(string $html, string $title, string $format = 'A4'): string
     {
         $tmp = storage_path('app/mpdf-tmp');
         @mkdir($tmp, 0700, true);
@@ -17,7 +17,7 @@ class PdfRenderer
         $fontData = (new FontVariables)->getDefaults()['fontdata'];
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
-            'format' => 'A4',
+            'format' => $format,
             'margin_top' => 28,
             'margin_bottom' => 20,
             'margin_left' => 14,
