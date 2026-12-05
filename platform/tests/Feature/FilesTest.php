@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Document;
 use App\Models\LegalCase;
 use App\Services\Files\FakeScanner;
+use App\Services\Files\FileCipher;
+use App\Services\Files\FileVault;
 use Database\Seeders\DemoCasesSeeder;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -104,14 +106,14 @@ class FilesTest extends TestCase
         $this->demo();
         $doc = Document::where('scan_status', 'clean')->first();
         $oldKey = config('attachments.key');
-        $newKey = \App\Services\Files\FileCipher::generateKey();
+        $newKey = FileCipher::generateKey();
         config(['attachments.key' => $newKey, 'attachments.previous_keys' => [$oldKey]]);
-        app()->forgetInstance(\App\Services\Files\FileCipher::class);
-        app()->forgetInstance(\App\Services\Files\FileVault::class);
+        app()->forgetInstance(FileCipher::class);
+        app()->forgetInstance(FileVault::class);
         $this->artisan('files:rotate-key')->assertSuccessful();
         $this->assertNotSame($doc->key_id, $doc->fresh()->key_id);
         config(['attachments.previous_keys' => []]);
-        app()->forgetInstance(\App\Services\Files\FileCipher::class);
+        app()->forgetInstance(FileCipher::class);
         $this->actingAs($this->lawyer())->get('/files/'.$doc->uuid)->assertOk();
     }
 }

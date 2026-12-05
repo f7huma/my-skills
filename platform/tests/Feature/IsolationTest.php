@@ -7,6 +7,7 @@ use App\Models\ClientMembership;
 use App\Models\Document;
 use App\Models\ExecutionRequest;
 use App\Models\LegalCase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -39,7 +40,7 @@ class IsolationTest extends TestCase
         $this->actingAs($salem)->get('/portal/executions/'.$foreignExec->id)->assertNotFound();
         $this->actingAs($salem)->get('/portal/claims/'.$foreignClaim->id)->assertNotFound();
         $this->actingAs($salem)->put('/portal/claims/'.$foreignClaim->id, ['currency' => 'SAR', 'lock_version' => 1, 'opponent_name' => 'x'])->assertNotFound();
-        $this->actingAs($salem)->post('/portal/claims/'.$foreignClaim->id.'/submit', ['submit_key' => (string) \Illuminate\Support\Str::uuid()])->assertNotFound();
+        $this->actingAs($salem)->post('/portal/claims/'.$foreignClaim->id.'/submit', ['submit_key' => (string) Str::uuid()])->assertNotFound();
         $this->actingAs($salem)->get('/portal/cases/999999')->assertNotFound();
     }
 
@@ -86,7 +87,7 @@ class IsolationTest extends TestCase
         $this->actingAs($viewer)->get('/files/'.$claimDoc->uuid)->assertNotFound();
         $this->actingAs($viewer)->get('/files/'.$orgShared->uuid)->assertOk();
         $this->actingAs($this->lawyer())->get('/files/'.$orgInternal->uuid)->assertOk();
-        $this->actingAs($cfo)->get('/files/'.\Illuminate\Support\Str::uuid())->assertNotFound();
+        $this->actingAs($cfo)->get('/files/'.Str::uuid())->assertNotFound();
     }
 
     public function test_view_only_member_cannot_submit_or_see_claims(): void

@@ -3,8 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Deadline;
-use App\Models\Hearing;
+use App\Models\Document;
 use App\Models\LegalCase;
+use App\Models\Memo;
 use App\Models\Task;
 use App\Models\TimelineEvent;
 use App\Services\AgendaService;
@@ -135,7 +136,7 @@ class CaseWorkflowTest extends TestCase
         $this->post(route('hearings.store', $case), ['kind' => 'court', 'scheduled_at' => now('Asia/Riyadh')->format('Y-m-d H:i')]);
         $h = $case->hearings()->first();
         $this->post(route('documents.store'), ['owner_type' => 'case', 'owner_id' => $case->id, 'file' => DemoCasesSeeder::fakePdf('Minutes'), 'category' => 'hearing_minutes']);
-        $minutes = \App\Models\Document::latest('id')->first();
+        $minutes = Document::latest('id')->first();
         $next = now('Asia/Riyadh')->addDays(14)->format('Y-m-d').' 09:00';
         $this->post(route('hearings.complete', $h), [
             'attendance' => ['client' => 'represented', 'opponent' => 'absent', 'lawyer' => 'present'],
@@ -219,7 +220,7 @@ class CaseWorkflowTest extends TestCase
         $this->actingAs($this->lawyer());
         $case = LegalCase::first();
         $this->post(route('memos.store', $case), ['type' => 'response', 'title' => 'مذكرة'])->assertRedirect();
-        $memo = \App\Models\Memo::latest('id')->first();
+        $memo = Memo::latest('id')->first();
         $this->put(route('memos.update', $memo), ['title' => 'مذكرة', 'body' => '<p>نص <script>alert(1)</script><img src=x onerror=alert(1)></p>', 'lock_version' => $memo->lock_version]);
         $memo->refresh();
         $this->put(route('memos.update', $memo), ['title' => 'مذكرة', 'body' => '<p style="text-align: right; color:red">نص ثانٍ</p>', 'lock_version' => $memo->lock_version]);

@@ -6,7 +6,9 @@ use App\Models\Claim;
 use App\Models\ClaimMessage;
 use App\Models\Collection;
 use App\Models\Document;
+use App\Models\ExecutionRequest;
 use App\Models\LegalCase;
+use App\Models\References;
 use App\Services\Audit;
 use App\Services\Timeline;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +67,7 @@ class ClaimService
             $claim->submit_key = $submitKey;
             $claim->submitted_at ??= now();
             if (! $claim->reference) {
-                $claim->reference = \App\Models\References::next('CLM', 'claims');
+                $claim->reference = References::next('CLM', 'claims');
             }
             $claim->save();
             ClaimMessage::create(['claim_id' => $claim->id, 'author_id' => auth()->id(), 'kind' => 'status',
@@ -130,7 +132,7 @@ class ClaimService
         });
     }
 
-    public function convertToExecution(Claim $claim, ExecutionService $exec, array $data): \App\Models\ExecutionRequest
+    public function convertToExecution(Claim $claim, ExecutionService $exec, array $data): ExecutionRequest
     {
         return DB::transaction(function () use ($claim, $exec, $data) {
             $claim = Claim::whereKey($claim->id)->lockForUpdate()->first();

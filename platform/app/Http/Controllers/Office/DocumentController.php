@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\Office;
+use App\Jobs\ScanDocument;
 use App\Models\Claim;
 use App\Models\Client;
 use App\Models\Document;
@@ -72,7 +73,7 @@ class DocumentController extends Controller
     {
         abort_unless(in_array($document->scan_status, ['error', 'pending'], true), 422);
         $document->forceFill(['scan_status' => 'pending'])->save();
-        \App\Jobs\ScanDocument::dispatch($document->id);
+        ScanDocument::dispatch($document->id);
 
         return back()->with('success', 'أُعيدت جدولة الفحص.');
     }

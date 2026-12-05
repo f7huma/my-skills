@@ -88,7 +88,7 @@ class DeadlineService
             $end = $this->cal->add($start, (int) $rule->duration, $rule->day_type)->toDateString();
             $this->upsert($key, $base + ['certainty' => 'needs_review', 'rule_id' => $rule->id, 'source' => 'rule',
                 'start_on' => $start->toDateString(), 'duration' => $rule->duration, 'day_type' => $rule->day_type, 'end_on' => $end,
-                'basis' => "{$rule->duration} ".($rule->day_type === 'business' ? 'أيام عمل' : 'أيام')." من تاريخ ".($e->notification_method === 'publication' ? 'الإعلان' : 'الإبلاغ')
+                'basis' => "{$rule->duration} ".($rule->day_type === 'business' ? 'أيام عمل' : 'أيام').' من تاريخ '.($e->notification_method === 'publication' ? 'الإعلان' : 'الإبلاغ')
                     ." ({$start->toDateString()}) — قاعدة {$rule->name} إصدار {$rule->version}. المصدر: {$rule->source_reference}"]);
         } else {
             $this->upsert($key, $base + ['certainty' => 'needs_determination', 'source' => 'system', 'start_on' => $start->toDateString(),

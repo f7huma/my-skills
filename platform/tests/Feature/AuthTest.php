@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\Auth\AccountManager;
 use App\Services\Auth\InvitationService;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Hash;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -98,7 +100,7 @@ class AuthTest extends TestCase
         $this->post('/logout');
         $this->post('/login', ['email' => 'فيصل الحميضان', 'password' => 'wrong'])->assertSessionHasErrors('email');
         // اسم مستخدم مكرر أو يحوي @ يُرفض
-        $other = \App\Models\User::where('email', 'cfo@example.test')->first();
+        $other = User::where('email', 'cfo@example.test')->first();
         $this->actingAs($other)->put('/account/security/username', ['username' => 'فيصل الحميضان'])->assertSessionHasErrors('username');
         $this->actingAs($other)->put('/account/security/username', ['username' => 'a@b'])->assertSessionHasErrors('username');
     }
@@ -157,7 +159,7 @@ class AuthTest extends TestCase
         $this->get('/portal')->assertOk();
         // يعطّل المحامي الحساب من جلسة أخرى
         $u = $this->user('cfo@example.test');
-        app(\App\Services\Auth\AccountManager::class)->deactivate($u);
+        app(AccountManager::class)->deactivate($u);
         $this->get('/portal')->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -167,7 +169,7 @@ class AuthTest extends TestCase
         $this->demo();
         $this->post('/login', ['email' => 'salem@example.test', 'password' => DemoSeeder::PASSWORD]);
         $this->get('/portal')->assertOk();
-        app(\App\Services\Auth\AccountManager::class)->revokeSessions($this->user('salem@example.test'));
+        app(AccountManager::class)->revokeSessions($this->user('salem@example.test'));
         $this->get('/portal')->assertRedirect(route('login'));
     }
 
@@ -177,7 +179,7 @@ class AuthTest extends TestCase
         $g = new Google2FA;
         $secret = $g->generateSecretKey(32);
         $lawyer = $this->lawyer();
-        $lawyer->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [\Illuminate\Support\Facades\Hash::make('AAAAA-BBBBB')]])->save();
+        $lawyer->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [Hash::make('AAAAA-BBBBB')]])->save();
 
         $this->post('/login', ['email' => 'lawyer@example.test', 'password' => DemoSeeder::PASSWORD])->assertRedirect(route('two-factor.challenge'));
         $this->assertGuest();

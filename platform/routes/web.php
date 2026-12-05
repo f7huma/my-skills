@@ -184,6 +184,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/execution-collections', [Office\ExecutionCollectionsController::class, 'index'])->name('execution-collections.index');
+        Route::put('/execution-collections/{execution}/dates', [Office\ExecutionCollectionsController::class, 'dates'])->whereNumber('execution')->name('execution-collections.dates');
         Route::get('/execution-collections/pdf', [Office\ExecutionCollectionsController::class, 'pdf'])->middleware('throttle:reports')->name('execution-collections.pdf');
 
         Route::controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {

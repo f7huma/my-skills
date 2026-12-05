@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -20,7 +21,6 @@ class ScanDocument implements ShouldQueue
 
     public int $tries = 5;
 
-
     public function __construct(public int $documentId)
     {
         $this->onQueue('scans');
@@ -28,7 +28,7 @@ class ScanDocument implements ShouldQueue
 
     public function middleware(): array
     {
-        return [(new \Illuminate\Queue\Middleware\WithoutOverlapping('scan-'.$this->documentId))->expireAfter(600)->dontRelease()];
+        return [(new WithoutOverlapping('scan-'.$this->documentId))->expireAfter(600)->dontRelease()];
     }
 
     public function backoff(): array

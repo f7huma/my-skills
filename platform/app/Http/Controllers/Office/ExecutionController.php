@@ -12,6 +12,8 @@ use App\Models\Document;
 use App\Models\ExecutionAction;
 use App\Models\ExecutionDecision;
 use App\Models\ExecutionRequest;
+use App\Models\LegalCase;
+use App\Models\Money;
 use App\Models\Task;
 use App\Services\Audit;
 use App\Services\Calendar;
@@ -42,7 +44,7 @@ class ExecutionController extends Controller
                 'type' => ExecutionRequest::EXECUTION_TYPES[$e->execution_type], 'instrument' => $e->instrument_type === 'other' ? ($e->instrument_label ?: 'أخرى') : ExecutionRequest::INSTRUMENT_TYPES[$e->instrument_type],
                 'status' => $e->status, 'statusLabel' => ExecutionRequest::STATUSES[$e->status] ?? $e->status, 'case' => $e->legalCase?->reference,
                 'amount' => $e->amount_claimed, 'currency' => $e->currency,
-                'received' => ($received[$e->id] ?? collect())->map(fn ($r) => ['currency' => $r->currency, 'total' => \App\Models\Money::normalize($r->total)])->values(),
+                'received' => ($received[$e->id] ?? collect())->map(fn ($r) => ['currency' => $r->currency, 'total' => Money::normalize($r->total)])->values(),
             ]),
             'filters' => $f,
             'statuses' => Office::options(ExecutionRequest::STATUSES),
@@ -57,7 +59,7 @@ class ExecutionController extends Controller
             'instrumentTypes' => Office::options(ExecutionRequest::INSTRUMENT_TYPES),
             'statuses' => Office::options(ExecutionRequest::STATUSES),
             'currencies' => config('office.currencies'),
-            'cases' => \App\Models\LegalCase::whereNull('archived_at')->orderByDesc('updated_at')->get(['id', 'client_id', 'reference', 'title'])
+            'cases' => LegalCase::whereNull('archived_at')->orderByDesc('updated_at')->get(['id', 'client_id', 'reference', 'title'])
                 ->map(fn ($c) => ['value' => $c->id, 'label' => $c->reference.' — '.$c->title, 'clientId' => $c->client_id]),
             'preset' => ['client_id' => $request->integer('client') ?: null, 'case_id' => $request->integer('case') ?: null,
                 'status' => in_array($request->query('status'), ['completed', 'closed'], true) ? $request->query('status') : null],
@@ -102,7 +104,7 @@ class ExecutionController extends Controller
             'parties.*.party_type' => 'nullable|in:individual,organization', 'parties.*.identifier' => 'nullable|string|max:30',
             'legal_case_id' => 'nullable|integer|exists:legal_cases,id',
         ], self::messages());
-        $case = ! empty($data['legal_case_id']) ? \App\Models\LegalCase::find($data['legal_case_id']) : null;
+        $case = ! empty($data['legal_case_id']) ? LegalCase::find($data['legal_case_id']) : null;
         if ($case && $case->client_id !== (int) $data['client_id']) {
             return back()->withErrors(['legal_case_id' => 'القضية المختارة لعميل آخر.'])->withInput();
         }
@@ -126,7 +128,7 @@ class ExecutionController extends Controller
                 ->merge(collect(['submitted_on', 'accepted_on', 'order_issued_on', 'notified_on', 'enforcement_started_on', 'deed_date', 'note_issued_on', 'note_due_on'])
                     ->mapWithKeys(fn ($k) => [$k => $e->{$k}?->toDateString()]))->all(),
             'parties' => $e->parties->map->only(['id', 'name', 'role', 'party_type', 'identifier']),
-            'cases' => \App\Models\LegalCase::where('client_id', $e->client_id)->orderByDesc('updated_at')->get(['id', 'reference', 'title'])
+            'cases' => LegalCase::where('client_id', $e->client_id)->orderByDesc('updated_at')->get(['id', 'reference', 'title'])
                 ->map(fn ($c) => ['value' => $c->id, 'label' => $c->reference.' — '.$c->title]),
             'decisions' => $e->decisions->map(fn (ExecutionDecision $d) => ['id' => $d->id, 'label' => $d->label, 'number' => $d->number,
                 'decidedOn' => $d->decided_on?->toDateString(), 'notes' => $d->notes, 'document' => $d->document ? Office::document($d->document) : null]),
@@ -163,7 +165,7 @@ class ExecutionController extends Controller
     public function update(Request $request, ExecutionRequest $execution, ExecutionService $svc)
     {
         $data = $request->validate(self::rules() + ['lock_version' => 'required|integer', 'legal_case_id' => 'nullable|integer|exists:legal_cases,id'], self::messages());
-        if (! empty($data['legal_case_id']) && \App\Models\LegalCase::whereKey($data['legal_case_id'])->value('client_id') !== $execution->client_id) {
+        if (! empty($data['legal_case_id']) && LegalCase::whereKey($data['legal_case_id'])->value('client_id') !== $execution->client_id) {
             return back()->withErrors(['legal_case_id' => 'القضية المختارة لعميل آخر.']);
         }
         $svc->update($execution, $data, (int) $data['lock_version']);

@@ -7,9 +7,11 @@ use App\Models\ClientMembership;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\Auth\AccountManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -50,9 +52,9 @@ class InvitationController extends Controller
                 }
                 if ($inv->purpose === 'reset') {
                     $user->forceFill(['password' => $data['password']])->save();
-                    app(\App\Services\Auth\AccountManager::class)->revokeSessions($user);
+                    app(AccountManager::class)->revokeSessions($user);
                     $user->refresh();
-                } elseif (! \Illuminate\Support\Facades\Hash::check($data['password'], $user->password)) {
+                } elseif (! Hash::check($data['password'], $user->password)) {
                     throw ValidationException::withMessages(['password' => 'لديك حساب قائم: أدخل كلمة المرور الحالية لربط الدعوة به.']);
                 }
             } else {

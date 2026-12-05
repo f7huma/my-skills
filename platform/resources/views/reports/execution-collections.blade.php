@@ -4,6 +4,9 @@
   $m = fn ($v) => $v === null ? '—' : number_format((float) $v, 2);
   $multi = fn ($list) => collect($list)->map(fn ($v, $c) => '<span class="num">'.number_format((float) $v, 2).'</span>'.($c !== 'SAR' ? ' '.e($c) : ''))->implode('<br>') ?: '<span style="color:#b3b9bf;">—</span>';
   $showClient = ! $r['client'];
+  $showSubmitted ??= false; $showIssued ??= false;
+  $lead = 4 + ($showClient ? 1 : 0) + ($showSubmitted ? 1 : 0) + ($showIssued ? 1 : 0);
+  $d = fn ($v) => $v ? '<span class="num">'.str_replace('-', '/', $v).'</span>' : '<span style="color:#b3b9bf;">—</span>';
 @endphp
 <!doctype html>
 <html lang="ar" dir="rtl">
@@ -74,6 +77,8 @@
     @if($showClient)<th>العميل</th>@endif
     <th>المنفذ ضده</th>
     <th>نوع الطلب</th>
+    @if($showSubmitted)<th style="white-space:nowrap;">تاريخ تقديم الطلب</th>@endif
+    @if($showIssued)<th style="white-space:nowrap;">تاريخ إصدار السند</th>@endif
     <th class="amt">المبلغ المطلوب</th>
     <th class="amt">المحصَّل خلال الفترة</th>
     <th class="amt">إجمالي المحصَّل</th>
@@ -87,20 +92,22 @@
       @if($showClient)<td>{{ $row['client'] }}</td>@endif
       <td>{{ $row['debtor'] ?: '—' }}</td>
       <td style="font-size:7.8pt;" class="muted">{{ $row['type'] }}</td>
+      @if($showSubmitted)<td style="white-space:nowrap;">{!! $d($row['submittedOn']) !!}</td>@endif
+      @if($showIssued)<td style="white-space:nowrap;">{!! $d($row['issuedOn']) !!}</td>@endif
       <td class="amt"><span class="num">{{ $m($row['due']) }}</span>@if($row['due'] !== null && $row['currency'] !== 'SAR') {{ $row['currency'] }}@endif</td>
       <td class="amt" style="{{ $row['period'] ? 'color:'.$green.'; font-weight:700;' : '' }}">{!! $multi($row['period']) !!}</td>
       <td class="amt">{!! $multi($row['cumulative']) !!}</td>
       <td class="amt" style="font-weight:700;"><span class="num">{{ $m($row['remaining']) }}</span>@if($row['remaining'] !== null && $row['currency'] !== 'SAR') {{ $row['currency'] }}@endif</td>
     </tr>
   @empty
-    <tr><td colspan="9" class="muted" style="text-align:center; padding:6mm;">لا توجد طلبات تنفيذ ضمن هذه المعايير.</td></tr>
+    <tr><td colspan="{{ $lead + 4 }}" class="muted" style="text-align:center; padding:6mm;">لا توجد طلبات تنفيذ ضمن هذه المعايير.</td></tr>
   @endforelse
   </tbody>
   @if(count($r['rows']))
   <tfoot>
   @foreach($r['totals'] as $t)
     <tr>
-      <td colspan="{{ $showClient ? 5 : 4 }}">الإجمالي ({{ $cur($t['currency']) }})</td>
+      <td colspan="{{ $lead }}">الإجمالي ({{ $cur($t['currency']) }})</td>
       <td class="amt num">{{ $m($t['due']) }}</td>
       <td class="amt num" style="color:{{ $green }};">{{ $m($t['period']) }}</td>
       <td class="amt num">{{ $m($t['paid']) }}</td>

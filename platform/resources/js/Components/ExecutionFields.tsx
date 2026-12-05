@@ -19,7 +19,7 @@ export function ExecutionFields({ data, set, errors, options }: { data: ExecData
           ))}</div>
         </fieldset>
         <SelectField label="نوع السند" options={options.instrumentTypes} value={v('instrument_type')} onChange={(e) => set('instrument_type', e.target.value)} />
-        {v('instrument_type') === 'other' ? text('instrument_label', 'اسم نوع السند', { required: true }) : <div className="hidden sm:block" />}
+        {v('instrument_type') === 'other' ? <div className="grid gap-4 sm:grid-cols-2">{text('instrument_label', 'اسم نوع السند', { required: true })}{date('deed_date', 'تاريخ إصدار السند')}</div> : <div className="hidden sm:block" />}
       </div>
 
       {v('instrument_type') === 'judgment_deed' && (

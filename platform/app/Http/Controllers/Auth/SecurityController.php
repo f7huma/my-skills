@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Models\User;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Audit;
 use App\Services\Auth\AccountManager;
 use App\Services\Auth\TwoFactor;

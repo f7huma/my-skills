@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class EnsureActiveSession
         if ($user) {
             $gen = $request->session()->get('auth_generation');
             // قراءة حديثة من قاعدة البيانات في كل طلب (لا نعتمد على نسخة مخزنة من المستخدم)
-            $fresh = \App\Models\User::query()->whereKey($user->getKey())->first(['id', 'is_active', 'session_generation']);
+            $fresh = User::query()->whereKey($user->getKey())->first(['id', 'is_active', 'session_generation']);
             if ($fresh) {
                 $user->forceFill(['is_active' => $fresh->is_active, 'session_generation' => $fresh->session_generation])->syncOriginal();
             }

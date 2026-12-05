@@ -11,7 +11,9 @@ use App\Services\Audit;
 use App\Services\Auth\AccountManager;
 use App\Services\Auth\InvitationService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
 class UserController extends Controller
@@ -62,7 +64,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:150',
             'username' => array_merge(['required'], array_slice(User::usernameRules(), 1)),
-            'password' => ['required', \Illuminate\Validation\Rules\Password::min(4)],
+            'password' => ['required', Password::min(4)],
             'email' => 'nullable|email|max:190|unique:users,email',
             'role' => 'required|in:lawyer,client',
             'client_id' => 'nullable|required_if:role,client|exists:clients,id',
@@ -71,7 +73,7 @@ class UserController extends Controller
         if ($data['role'] === 'client' && ! $request->boolean('can_view') && ! $request->boolean('can_submit_claims')) {
             return back()->withErrors(['can_view' => 'امنح صلاحية واحدة على الأقل.']);
         }
-        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request) {
+        $user = DB::transaction(function () use ($data, $request) {
             $user = User::create(['name' => $data['name'], 'email' => isset($data['email']) ? mb_strtolower($data['email']) : null,
                 'username' => User::normalizeUsername($data['username']), 'password' => $data['password'], 'role' => $data['role'], 'is_active' => true]);
             if ($data['role'] === 'client') {
@@ -89,7 +91,7 @@ class UserController extends Controller
     /** تعيين كلمة مرور جديدة مباشرة لمستخدم (يُنهي جلساته الحالية) */
     public function setPassword(Request $request, User $user, AccountManager $accounts)
     {
-        $data = $request->validate(['password' => ['required', \Illuminate\Validation\Rules\Password::min(4)]]);
+        $data = $request->validate(['password' => ['required', Password::min(4)]]);
         $user->forceFill(['password' => $data['password']])->save();
         if ($user->id !== $request->user()->id) {
             $accounts->revokeSessions($user);
@@ -148,11 +150,11 @@ class UserController extends Controller
     {
         $user = $membership->user;
         $clientId = $membership->client_id;
-        \Illuminate\Support\Facades\DB::transaction(function () use ($membership, $user, $accounts) {
+        DB::transaction(function () use ($membership, $user, $accounts) {
             $membership->delete();
             if ($user && $user->role === 'client' && ! $user->memberships()->exists()) {
                 $user->forceFill(['is_active' => false, 'closed_at' => now(), 'email' => null, 'username' => null,
-                    'password' => \Illuminate\Support\Str::random(64)])->save();
+                    'password' => Str::random(64)])->save();
                 $accounts->revokeSessions($user);
             } elseif ($user) {
                 $accounts->revokeSessions($user);

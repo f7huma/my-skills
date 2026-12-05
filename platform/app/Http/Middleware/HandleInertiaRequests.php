@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Claim;
+use App\Models\Client;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,7 +43,7 @@ class HandleInertiaRequests extends Middleware
                 $viewIds = $user->clientIdsFor('view');
                 $claimIds = $user->clientIdsFor('claims');
                 $shared['portal'] = [
-                    'clients' => \App\Models\Client::query()->whereIn('id', array_unique(array_merge($viewIds, $claimIds)))->get(['id', 'name'])
+                    'clients' => Client::query()->whereIn('id', array_unique(array_merge($viewIds, $claimIds)))->get(['id', 'name'])
                         ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'canView' => in_array($c->id, $viewIds, true), 'canSubmitClaims' => in_array($c->id, $claimIds, true)]),
                 ];
             }

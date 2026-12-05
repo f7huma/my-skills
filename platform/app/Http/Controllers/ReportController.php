@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\LegalCase;
 use App\Services\Audit;
+use App\Services\Calendar;
 use App\Services\Reports\PdfRenderer;
 use App\Services\Reports\ReportBuilder;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class ReportController extends Controller
             ? $builder->clientReport(Client::findOrFail($v['id']), $v['variant'], $opt)
             : $builder->caseReport(LegalCase::findOrFail($v['id']), $v['variant'], $opt);
         $report['issuedAt'] = now(config('office.display_timezone'))->format('Y-m-d').' الساعة '.now(config('office.display_timezone'))->format('H:i');
-        $report['issuedHijri'] = app(\App\Services\Calendar::class)->hijri(today_local());
+        $report['issuedHijri'] = app(Calendar::class)->hijri(today_local());
         $report['logo'] = 'data:image/png;base64,'.base64_encode(file_get_contents(resource_path('brand/logo-mark.png')));
 
         return [$v, $report];

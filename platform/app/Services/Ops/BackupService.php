@@ -4,6 +4,7 @@ namespace App\Services\Ops;
 
 use App\Models\BackupRun;
 use App\Models\Document;
+use App\Models\LegalCase;
 use App\Services\Audit;
 use App\Services\Files\FileCipher;
 use Illuminate\Support\Facades\Cache;
@@ -243,7 +244,7 @@ class BackupService
                     $corrupt++;
                 }
             }
-            $casesLinked = $db->table('documents')->where('documentable_type', (new \App\Models\LegalCase)->getMorphClass())
+            $casesLinked = $db->table('documents')->where('documentable_type', (new LegalCase)->getMorphClass())
                 ->whereNotExists(fn ($q) => $q->from('legal_cases')->whereColumn('legal_cases.id', 'documents.documentable_id'))->count();
             DB::disconnect('restore_check');
             $result = [

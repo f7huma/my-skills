@@ -9,6 +9,7 @@ use App\Services\Auth\TwoFactor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -50,7 +51,7 @@ class LoginController extends Controller
     {
         static $hash = null;
 
-        return $hash ??= Hash::make(\Illuminate\Support\Str::random(40));
+        return $hash ??= Hash::make(Str::random(40));
     }
 
     public function complete(Request $request, User $user, bool $remember)

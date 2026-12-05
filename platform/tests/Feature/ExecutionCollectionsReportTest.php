@@ -72,4 +72,38 @@ class ExecutionCollectionsReportTest extends TestCase
         $this->actingAs($cfo)->get('/office/execution-collections')->assertForbidden();
         $this->actingAs($cfo)->get('/office/execution-collections/pdf')->assertForbidden();
     }
+
+    public function test_submission_and_instrument_dates_can_be_shown_and_added(): void
+    {
+        $this->demo();
+        ExecutionRequest::query()->update(['status' => 'draft']);
+        $c = Client::forceCreate(['name' => 'عميل ج', 'type' => 'company']);
+        $deed = $this->exec($c, '3001', '1000.00');
+        $deed->forceFill(['submitted_on' => '2026-10-02', 'deed_date' => '2026-08-20'])->save();
+        $note = $this->exec($c, '3002', '500.00');
+        $note->forceFill(['instrument_type' => 'electronic_promissory_note', 'note_issued_on' => '2026-07-01', 'deed_date' => '2020-01-01'])->save();
+
+        $lawyer = $this->lawyer();
+        $page = $this->actingAs($lawyer)->get('/office/execution-collections?from=2026-11-01&to=2026-11-30&sub=1&iss=1')->assertOk()->viewData('page')['props'];
+        $this->assertTrue($page['filters']['sub'] && $page['filters']['iss']);
+        $rows = collect($page['report']['rows'])->keyBy(fn ($r) => (string) $r['number']);
+        $this->assertSame(['2026-10-02', '2026-08-20'], [$rows['3001']['submittedOn'], $rows['3001']['issuedOn']]);
+        $this->assertSame([null, '2026-07-01'], [$rows['3002']['submittedOn'], $rows['3002']['issuedOn']]); // السند لأمر: تاريخ إصداره لا تاريخ الصك
+
+        // الإضافة من التقرير: تقديم الطلب، وإصدار السند في حقله الصحيح حسب نوع السند
+        $this->from('/office/execution-collections')->put("/office/execution-collections/{$note->id}/dates", ['field' => 'submitted', 'date' => '2026-09-15'])->assertRedirect('/office/execution-collections');
+        $this->put("/office/execution-collections/{$note->id}/dates", ['field' => 'issued', 'date' => '2026-06-30'])->assertRedirect();
+        $note->refresh();
+        $this->assertSame(['2026-09-15', '2026-06-30', '2020-01-01'], [$note->submitted_on->toDateString(), $note->note_issued_on->toDateString(), $note->deed_date->toDateString()]);
+        $this->put("/office/execution-collections/{$deed->id}/dates", ['field' => 'issued', 'date' => null])->assertRedirect();
+        $this->assertNull($deed->fresh()->deed_date);
+        $this->put("/office/execution-collections/{$deed->id}/dates", ['field' => 'issued', 'date' => today_local()->addDay()->toDateString()])->assertSessionHasErrors('date');
+        $this->put("/office/execution-collections/{$deed->id}/dates", ['field' => 'status', 'date' => '2026-01-01'])->assertSessionHasErrors('field');
+
+        $pdf = $this->get('/office/execution-collections/pdf?from=2026-11-01&to=2026-11-30&sub=1&iss=1')->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        $cfo = User::where('email', 'cfo@example.test')->first();
+        $this->actingAs($cfo)->put("/office/execution-collections/{$deed->id}/dates", ['field' => 'submitted', 'date' => '2026-01-01'])->assertForbidden();
+    }
 }

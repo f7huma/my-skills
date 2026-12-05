@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Collection;
 use App\Models\Deadline;
 use App\Models\ExecutionRequest;
 use App\Models\LegalCase;
@@ -16,7 +17,8 @@ class HistoricalWorkTest extends TestCase
         $this->demo();
         $this->actingAs($this->lawyer());
         $org = $this->client('شركة الأمثلة');
-        $tasks = Task::count(); $deadlines = Deadline::count();
+        $tasks = Task::count();
+        $deadlines = Deadline::count();
 
         $this->post(route('cases.store'), ['client_id' => $org->id, 'title' => 'قضية قديمة منتهية', 'client_role' => 'plaintiff', 'start_point' => 'archived',
             'case_number' => '4400000001', 'court' => 'المحكمة التجارية', 'outcome' => 'full_win', 'closed_on' => '2024-03-10', 'claim_amount' => '1000'])
@@ -71,7 +73,7 @@ class HistoricalWorkTest extends TestCase
         $this->put(route('executions.update', $e), $base + ['legal_case_id' => $case->id, 'lock_version' => $e->fresh()->lock_version])->assertSessionHasNoErrors();
         $e->refresh();
         $this->assertSame($case->id, $e->legal_case_id);
-        $this->assertSame(1, \App\Models\Collection::where('execution_request_id', $e->id)->where('legal_case_id', $case->id)->count(), 'المبلغ ينتقل مع الطلب دون تكرار');
+        $this->assertSame(1, Collection::where('execution_request_id', $e->id)->where('legal_case_id', $case->id)->count(), 'المبلغ ينتقل مع الطلب دون تكرار');
 
         $this->post(route('executions.store'), $base + ['client_id' => $org->id, 'legal_case_id' => $foreign->id])->assertSessionHasErrors('legal_case_id');
     }

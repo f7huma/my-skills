@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Models\CaseParty;
 use App\Models\Claim;
 use App\Models\Client;
 use App\Models\CourtFiling;
+use App\Models\ExecutionParty;
 use App\Models\ExecutionRequest;
 use App\Models\LegalCase;
 use App\Models\PowerOfAttorney;
+use App\Models\ReconciliationRequest;
 use App\Models\User;
 
 /**
@@ -31,13 +34,13 @@ class SearchService
             $out[] = ['type' => 'عميل', 'title' => $c->name, 'sub' => $c->phone ?? '', 'href' => route('clients.show', $c)];
         }
         $caseIds = CourtFiling::where('case_number', 'ilike', $like)->orWhere('filing_request_number', 'ilike', $like)->pluck('legal_case_id')
-            ->merge(\App\Models\ReconciliationRequest::where('request_number', 'ilike', $like)->pluck('legal_case_id'))
-            ->merge(\App\Models\CaseParty::where('name', 'ilike', $like)->orWhere('identifier', 'ilike', $like)->pluck('legal_case_id'));
+            ->merge(ReconciliationRequest::where('request_number', 'ilike', $like)->pluck('legal_case_id'))
+            ->merge(CaseParty::where('name', 'ilike', $like)->orWhere('identifier', 'ilike', $like)->pluck('legal_case_id'));
         foreach (LegalCase::with('client:id,name')->where(fn ($w) => $w->where('reference', 'ilike', $like)->orWhere('title', 'ilike', $like)->orWhereIn('id', $caseIds))
             ->limit($limit)->get() as $c) {
             $out[] = ['type' => 'قضية', 'title' => $c->title, 'sub' => $c->client->name, 'href' => route('cases.show', $c)];
         }
-        $exIds = \App\Models\ExecutionParty::where('name', 'ilike', $like)->orWhere('identifier', 'ilike', $like)->pluck('execution_request_id');
+        $exIds = ExecutionParty::where('name', 'ilike', $like)->orWhere('identifier', 'ilike', $like)->pluck('execution_request_id');
         foreach (ExecutionRequest::with('client:id,name')->where(fn ($w) => $w->where('reference', 'ilike', $like)->orWhere('request_number', 'ilike', $like)
             ->orWhere('note_number', 'ilike', $like)->orWhere('deed_number', 'ilike', $like)->orWhereIn('id', $exIds))->limit($limit)->get() as $e) {
             $out[] = ['type' => 'تنفيذ', 'title' => $e->request_number ? 'طلب تنفيذ '.$e->request_number : 'طلب تنفيذ', 'sub' => $e->client->name, 'href' => route('executions.show', $e)];

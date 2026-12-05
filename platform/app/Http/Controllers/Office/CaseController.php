@@ -16,6 +16,7 @@ use App\Models\Hearing;
 use App\Models\Judgment;
 use App\Models\LegalCase;
 use App\Models\Memo;
+use App\Models\PowerOfAttorney;
 use App\Models\ReconciliationRequest;
 use App\Models\SavedFilter;
 use App\Models\Task;
@@ -24,6 +25,7 @@ use App\Services\Calendar;
 use App\Services\Timeline;
 use App\Services\Workflow\CaseService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -84,7 +86,7 @@ class CaseController extends Controller
     {
         return Inertia::render('Office/Cases/Create', [
             'clients' => Client::whereNull('archived_at')->orderBy('name')->get(['id', 'name', 'reference'])->map(fn ($c) => ['value' => $c->id, 'label' => $c->name.' — '.$c->reference]),
-            'poas' => \App\Models\PowerOfAttorney::where('status', 'active')->get(['id', 'client_id', 'number', 'expires_on'])
+            'poas' => PowerOfAttorney::where('status', 'active')->get(['id', 'client_id', 'number', 'expires_on'])
                 ->map(fn ($p) => ['value' => $p->id, 'clientId' => $p->client_id, 'label' => 'وكالة '.$p->number.($p->expires_on ? ' — تنتهي '.$p->expires_on->toDateString() : '')]),
             'options' => $this->options(),
             'preset' => ['client_id' => $request->integer('client') ?: null, 'archived' => $request->boolean('archived')],
@@ -119,8 +121,12 @@ class CaseController extends Controller
             'client_id' => $data['client_id'], 'title' => $data['title'], 'category_id' => $data['category_id'] ?? null,
             'client_role' => $data['client_role'], 'claim_amount' => $data['claim_amount'] ?? null, 'currency' => $data['currency'] ?? 'SAR',
             'power_of_attorney_id' => $data['power_of_attorney_id'] ?? null,
-            'stage' => match ($data['start_point']) { 'draft' => 'intake', 'reconciliation' => 'reconciliation', 'filing' => 'filing', 'court' => 'court', 'archived' => 'closed' },
-            'work_status' => match ($data['start_point']) { 'draft' => 'draft', 'archived' => 'completed', default => 'active' },
+            'stage' => match ($data['start_point']) {
+                'draft' => 'intake', 'reconciliation' => 'reconciliation', 'filing' => 'filing', 'court' => 'court', 'archived' => 'closed'
+            },
+            'work_status' => match ($data['start_point']) {
+                'draft' => 'draft', 'archived' => 'completed', default => 'active'
+            },
         ]);
         if ($data['start_point'] === 'archived') {
             // قضية منتهية سابقًا: تُسجَّل لحصر أعمال العميل فقط — بلا مهام ولا مواعيد ولا مبالغ تلقائية
@@ -140,7 +146,7 @@ class CaseController extends Controller
         }
         if ($case->claim_amount && $data['start_point'] !== 'archived') {
             Collection::create(['client_id' => $case->client_id, 'legal_case_id' => $case->id, 'kind' => 'claimed', 'source' => 'other',
-                'amount' => $case->claim_amount, 'currency' => $case->currency, 'occurred_on' => today_local(), 'entry_key' => (string) \Illuminate\Support\Str::uuid(),
+                'amount' => $case->claim_amount, 'currency' => $case->currency, 'occurred_on' => today_local(), 'entry_key' => (string) Str::uuid(),
                 'created_by' => $request->user()->id, 'description' => 'المبلغ محل الدعوى']);
         }
         Timeline::record($case, 'case.created', $data['start_point'] === 'archived' ? 'إضافة قضية منتهية سابقة' : 'فتح ملف القضية',
@@ -226,8 +232,9 @@ class CaseController extends Controller
                 'certainties' => Office::options(Deadline::CERTAINTY),
                 'collectionKinds' => Office::options(Collection::KINDS),
                 'collectionSources' => Office::options(Collection::SOURCES),
-                'poas' => \App\Models\PowerOfAttorney::where('client_id', $case->client_id)->get()->map(fn ($p) => ['value' => $p->id, 'label' => 'وكالة '.$p->number.' ('.match ($p->effectiveStatus()) {
-                    'active' => 'سارية', 'expiring' => 'قريبة الانتهاء', 'expired' => 'منتهية', 'revoked' => 'ملغاة' }.')']),
+                'poas' => PowerOfAttorney::where('client_id', $case->client_id)->get()->map(fn ($p) => ['value' => $p->id, 'label' => 'وكالة '.$p->number.' ('.match ($p->effectiveStatus()) {
+                    'active' => 'سارية', 'expiring' => 'قريبة الانتهاء', 'expired' => 'منتهية', 'revoked' => 'ملغاة'
+                }.')']),
             ],
         ]);
     }

@@ -148,7 +148,9 @@ class ProceedingsController extends Controller
             'cancel' => $svc->cancel($hearing, $data['reason'], (int) $data['lock_version']),
         };
 
-        return back()->with('success', match ($data['action']) { 'reschedule' => 'عُدّل موعد الجلسة.', 'postpone' => 'سُجّل التأجيل.', 'cancel' => 'أُلغيت الجلسة.' });
+        return back()->with('success', match ($data['action']) {
+            'reschedule' => 'عُدّل موعد الجلسة.', 'postpone' => 'سُجّل التأجيل.', 'cancel' => 'أُلغيت الجلسة.'
+        });
     }
 
     public function completeHearing(Request $request, Hearing $hearing, HearingService $svc)

@@ -9,6 +9,7 @@ use App\Models\Client;
 use App\Models\Collection;
 use App\Models\Document;
 use App\Models\ExecutionRequest;
+use App\Models\Invitation;
 use App\Models\LegalCase;
 use App\Models\PowerOfAttorney;
 use App\Models\Setting;
@@ -134,7 +135,7 @@ class ClientController extends Controller
                 'id' => $m->id, 'userId' => $m->user_id, 'name' => $m->user->name, 'email' => $m->user->email, 'username' => $m->user->username, 'active' => $m->user->is_active,
                 'canView' => $m->can_view, 'canSubmitClaims' => $m->can_submit_claims, 'revoked' => (bool) $m->revoked_at,
                 'lastLogin' => $m->user->last_login_at?->toIso8601String()]),
-            'pendingInvitations' => \App\Models\Invitation::where('client_id', $client->id)->whereNull('accepted_at')->whereNull('revoked_at')
+            'pendingInvitations' => Invitation::where('client_id', $client->id)->whereNull('accepted_at')->whereNull('revoked_at')
                 ->where('expires_at', '>', now())->get(['id', 'name', 'email', 'expires_at', 'can_view', 'can_submit_claims']),
             'categories' => Office::options(collect(Document::CATEGORIES)->only(['fee_contract', 'poa', 'identity', 'commercial_registration', 'articles', 'national_address', 'other'])->all()),
         ]);

@@ -3,12 +3,15 @@
 use App\Jobs\ScanDocument;
 use App\Jobs\WorkerHeartbeat;
 use App\Models\BackupRun;
+use App\Models\Client;
+use App\Models\DeadlineRule;
 use App\Models\Document;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\Auth\InvitationService;
 use App\Services\Files\FileCipher;
 use App\Services\Files\FileVault;
+use App\Services\Files\MalwareScanner;
 use App\Services\Ops\BackupService;
 use App\Services\Ops\HealthService;
 use App\Services\Workflow\DeadlineService;
@@ -126,7 +129,7 @@ Artisan::command('deadlines:alerts', function (DeadlineService $svc) {
 })->purpose('رفع تنبيه لكل عداد انتهى');
 
 Artisan::command('preview:assert-synthetic', function () {
-    $real = \App\Models\Client::where('is_synthetic', false)->count();
+    $real = Client::where('is_synthetic', false)->count();
     if (config('office.synthetic_only') && $real > 0) {
         $this->error("بيئة المعاينة تحتوي {$real} عميلًا غير اصطناعي.");
 
@@ -147,7 +150,7 @@ Schedule::command('retention:purge')->weeklyOn(5, '03:30')->timezone('Asia/Riyad
 Schedule::command('queue:prune-failed --hours=720')->daily();
 
 // ------------------------------------------------------------------ اختبار محرك الفحص
-Artisan::command('ops:scanner-selftest', function (\App\Services\Files\MalwareScanner $scanner) {
+Artisan::command('ops:scanner-selftest', function (MalwareScanner $scanner) {
     // نص الاختبار القياسي EICAR (غير ضار) يُرسل مباشرة لمحرك الفحص دون حفظه
     $eicar = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
     $bad = $scanner->scan(fn ($sink) => $sink($eicar));
@@ -176,9 +179,9 @@ Artisan::command('ops:security-check', function () {
         ['وجهة النسخ المنفصلة مضبوطة', filled(config('backup.offsite_path'))],
         ['المرفقات خارج جذر الويب', ! str_starts_with(realpath(config('attachments.root')) ?: config('attachments.root'), public_path())],
         ['قناة تنبيه مضبوطة', filled(config('office.ops.alert_mail')) || filled(config('office.ops.alert_webhook'))],
-        ['لا حسابات تجريبية (@example.test)', \App\Models\User::where('email', 'like', '%@example.test')->doesntExist()],
-        ['كل المحامين بمصادقة ثنائية', \App\Models\User::where('role', 'lawyer')->where('is_active', true)->whereNull('two_factor_confirmed_at')->doesntExist()],
-        ['لا قواعد مواعيد معتمدة دون مراجعة', \App\Models\DeadlineRule::where('status', 'active')->whereNull('reviewed_at')->doesntExist()],
+        ['لا حسابات تجريبية (@example.test)', User::where('email', 'like', '%@example.test')->doesntExist()],
+        ['كل المحامين بمصادقة ثنائية', User::where('role', 'lawyer')->where('is_active', true)->whereNull('two_factor_confirmed_at')->doesntExist()],
+        ['لا قواعد مواعيد معتمدة دون مراجعة', DeadlineRule::where('status', 'active')->whereNull('reviewed_at')->doesntExist()],
     ];
     $fail = 0;
     foreach ($checks as [$label, $ok]) {

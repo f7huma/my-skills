@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\Office;
+use App\Models\Document;
 use App\Models\Hearing;
 use App\Models\LegalCase;
 use App\Models\Memo;
@@ -52,7 +53,7 @@ class MemoController extends Controller
             'hearings' => Hearing::where('legal_case_id', $memo->legal_case_id)->orderBy('scheduled_at')->get()
                 ->map(fn ($h) => ['value' => $h->id, 'label' => Hearing::KINDS[$h->kind].' — '.local_date($h->scheduled_at)]),
             'statuses' => Office::options(Memo::STATUSES),
-            'filedCandidates' => \App\Models\Document::alive()->where('client_id', $memo->legalCase->client_id)->where('category', 'memo_filed')->where('scan_status', 'clean')
+            'filedCandidates' => Document::alive()->where('client_id', $memo->legalCase->client_id)->where('category', 'memo_filed')->where('scan_status', 'clean')
                 ->latest()->limit(20)->get()->map(fn ($d) => ['value' => $d->uuid, 'label' => $d->label ?: $d->original_name]),
         ]);
     }

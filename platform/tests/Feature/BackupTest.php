@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\BackupRun;
 use App\Models\Document;
 use App\Services\Ops\BackupService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -28,7 +29,7 @@ class BackupTest extends TestCase
         $this->demo();
         // RefreshDatabase يعمل داخل معاملة لا يراها pg_dump — نُثبّت البيانات أولًا
         $this->beforeApplicationDestroyed(fn () => null);
-        \Illuminate\Support\Facades\DB::commit();
+        DB::commit();
         try {
             $svc = app(BackupService::class);
             $run = $svc->run();
@@ -60,8 +61,8 @@ class BackupTest extends TestCase
         } finally {
             shell_exec('PGPASSWORD='.escapeshellarg(config('database.connections.pgsql.password')).' dropdb -h '.config('database.connections.pgsql.host').' -U '.config('database.connections.pgsql.username').' --if-exists humaidan_restore_phpunit 2>/dev/null');
             // تنظيف البيانات المثبتة خارج المعاملة
-            \Illuminate\Support\Facades\Artisan::call('migrate:fresh');
-            \Illuminate\Support\Facades\DB::beginTransaction();
+            Artisan::call('migrate:fresh');
+            DB::beginTransaction();
         }
     }
 }

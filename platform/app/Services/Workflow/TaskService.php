@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\TaskDueChange;
 use App\Services\Audit;
 use App\Services\Calendar;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -48,7 +49,7 @@ class TaskService
         }
         try {
             return $this->create($data + ['unique_key' => $uniqueKey], $case);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException) {
             return Task::where('unique_key', $uniqueKey)->firstOrFail();
         }
     }

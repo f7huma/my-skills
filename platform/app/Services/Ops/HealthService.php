@@ -5,7 +5,6 @@ namespace App\Services\Ops;
 use App\Models\BackupRun;
 use App\Models\Document;
 use App\Models\SystemCheck;
-use App\Services\Files\FakeScanner;
 use App\Services\Files\MalwareScanner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;

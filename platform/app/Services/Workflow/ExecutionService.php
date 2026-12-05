@@ -4,12 +4,15 @@ namespace App\Services\Workflow;
 
 use App\Models\ActionType;
 use App\Models\Collection;
+use App\Models\Deadline;
 use App\Models\ExecutionAction;
 use App\Models\ExecutionRequest;
 use App\Models\LegalCase;
+use App\Models\Task;
 use App\Services\Audit;
 use App\Services\Calendar;
 use App\Services\Timeline;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -100,8 +103,8 @@ class ExecutionService
         $old = $e->legal_case_id ? LegalCase::find($e->legal_case_id) : null;
         $e->forceFill(['legal_case_id' => $case?->id])->save();
         Collection::where('execution_request_id', $e->id)->update(['legal_case_id' => $case?->id]);
-        \App\Models\Deadline::where('execution_request_id', $e->id)->update(['legal_case_id' => $case?->id]);
-        \App\Models\Task::where('execution_request_id', $e->id)->update(['legal_case_id' => $case?->id]);
+        Deadline::where('execution_request_id', $e->id)->update(['legal_case_id' => $case?->id]);
+        Task::where('execution_request_id', $e->id)->update(['legal_case_id' => $case?->id]);
         if ($old) {
             Timeline::record($old, 'execution.unlinked', 'فك ربط طلب التنفيذ '.$e->reference, null, $e, false);
         }
@@ -124,6 +127,8 @@ class ExecutionService
             $allowed = array_merge($allowed, ['deed_number', 'deed_date']);
         } elseif ($type === 'electronic_promissory_note') {
             $allowed = array_merge($allowed, ['note_number', 'note_amount', 'note_currency', 'note_issued_on', 'note_due_on']);
+        } elseif ($type === 'other') {
+            $allowed[] = 'deed_date'; // تاريخ إصدار السند للأنواع الأخرى
         }
         if (($data['execution_type'] ?? null) === 'direct') {
             $allowed = array_merge($allowed, ['subject_location', 'obligation_description']);
@@ -180,7 +185,7 @@ class ExecutionService
             return null;
         }
         $last = $e->timeline()->where('type', 'execution.followup')->max('occurred_at');
-        $base = $last ? local_date(\Illuminate\Support\Carbon::parse($last)) : ($e->submitted_on?->toDateString() ?? local_date($e->created_at));
+        $base = $last ? local_date(Carbon::parse($last)) : ($e->submitted_on?->toDateString() ?? local_date($e->created_at));
 
         return $this->cal->add($base, 7)->toDateString();
     }

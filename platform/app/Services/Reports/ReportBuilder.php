@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Models\Client;
 use App\Models\Collection;
 use App\Models\CourtFiling;
+use App\Models\ExecutionAction;
 use App\Models\ExecutionRequest;
 use App\Models\Hearing;
 use App\Models\LegalCase;
@@ -163,7 +164,7 @@ class ReportBuilder
         }
         if ($variant === 'internal') {
             $block['decisions'] = $e->decisions->map(fn ($d) => ['label' => $d->label, 'number' => $d->number, 'date' => $this->dual($d->decided_on)])->all();
-            $block['actions'] = $e->actions->map(fn ($a) => ['type' => $a->type->name, 'date' => $this->dual($a->submitted_on), 'status' => \App\Models\ExecutionAction::STATUSES[$a->status]])->all();
+            $block['actions'] = $e->actions->map(fn ($a) => ['type' => $a->type->name, 'date' => $this->dual($a->submitted_on), 'status' => ExecutionAction::STATUSES[$a->status]])->all();
         }
 
         return $block;

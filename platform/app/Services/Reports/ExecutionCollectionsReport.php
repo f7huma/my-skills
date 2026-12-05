@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Collection;
 use App\Models\ExecutionRequest;
 use App\Models\Money;
+use Carbon\CarbonInterface;
 
 /**
  * تقرير تحصيل طلبات التنفيذ لفترة محددة:
@@ -46,6 +47,7 @@ class ExecutionCollectionsReport
                 'debtor' => $e->parties->where('role', 'respondent')->pluck('name')->implode('، ') ?: null,
                 'type' => ExecutionRequest::EXECUTION_TYPES[$e->execution_type].' — '.($e->instrument_type === 'other' ? ($e->instrument_label ?: 'أخرى') : ExecutionRequest::INSTRUMENT_TYPES[$e->instrument_type]),
                 'status' => ExecutionRequest::STATUSES[$e->status] ?? $e->status,
+                'submittedOn' => $e->submitted_on?->toDateString(), 'issuedOn' => self::issuedOn($e)?->toDateString(),
                 'currency' => $cur, 'due' => $due !== null ? Money::normalize((string) $due) : null,
                 'period' => $period, 'cumulative' => $cumulative,
                 'remaining' => $remaining !== null && self::cmp($remaining, '0') < 0 ? '0.00' : $remaining,
@@ -75,6 +77,17 @@ class ExecutionCollectionsReport
             'rows' => $rows, 'totals' => $totals,
             'count' => count($rows), 'collectedCount' => count(array_filter($rows, fn ($r) => (bool) $r['period'])),
         ];
+    }
+
+    /** تاريخ إصدار السند: تاريخ الصك لصك الحكم وللأنواع الأخرى، وتاريخ الإصدار للسند لأمر */
+    public static function issuedOn(ExecutionRequest $e): ?CarbonInterface
+    {
+        return $e->instrument_type === 'electronic_promissory_note' ? $e->note_issued_on : $e->deed_date;
+    }
+
+    public static function issuedField(ExecutionRequest $e): string
+    {
+        return $e->instrument_type === 'electronic_promissory_note' ? 'note_issued_on' : 'deed_date';
     }
 
     // حساب دقيق بالهللات (أعداد صحيحة) — لا أعداد عشرية تقريبية في المبالغ

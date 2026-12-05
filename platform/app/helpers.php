@@ -12,7 +12,7 @@ if (! function_exists('today_local')) {
 }
 
 if (! function_exists('local_date')) {
-    function local_date(?\DateTimeInterface $dt): ?string
+    function local_date(?DateTimeInterface $dt): ?string
     {
         if (! $dt) {
             return null;

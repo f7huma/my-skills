@@ -7,6 +7,7 @@ use App\Http\Presenters\Office;
 use App\Models\CaseCategory;
 use App\Models\Claim;
 use App\Models\ClaimMessage;
+use App\Models\Document;
 use App\Models\ExecutionRequest;
 use App\Services\Audit;
 use App\Services\Workflow\ClaimService;
@@ -53,7 +54,7 @@ class ClaimInboxController extends Controller
             'documents' => $claim->documents->whereNull('deleted_at')->map(fn ($d) => Office::document($d))->values(),
             'categories' => CaseCategory::where('is_active', true)->get(['id', 'name'])->map(fn ($c) => ['value' => $c->id, 'label' => $c->name]),
             'instrumentTypes' => Office::options(ExecutionRequest::INSTRUMENT_TYPES),
-            'categoryLabels' => \App\Models\Document::CATEGORIES,
+            'categoryLabels' => Document::CATEGORIES,
         ]);
     }
 
